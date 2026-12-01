@@ -26,7 +26,7 @@ pub async fn WebhooksAPI::execute(
   id : String,
   token : String,
   body : Json,
-  wait? : Bool = false,
+  wait~ : Bool = false,
   thread_id? : String,
 ) -> Result[Json, RestError] {
   self.rest.post(

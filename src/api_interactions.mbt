@@ -14,7 +14,7 @@ pub async fn InteractionsAPI::reply(
   interaction_id : String,
   interaction_token : String,
   body : Json,
-  auth_mode? : AuthMode = UseClientToken,
+  auth_mode~ : AuthMode = UseClientToken,
 ) -> Result[Json, RestError] {
   self.rest.post(
     route_interaction_callback(interaction_id, interaction_token),

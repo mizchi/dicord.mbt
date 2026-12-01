@@ -32,7 +32,7 @@ pub async fn UsersAPI::edit(
 ///|
 pub async fn UsersAPI::get_guilds(
   self : UsersAPI,
-  query? : Array[(String, String)] = [],
+  query~ : Array[(String, String)] = [],
 ) -> Result[Json, RestError] {
   self.rest.get(route_user_guilds(), options=request_options(query~))
 }

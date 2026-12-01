@@ -13,7 +13,7 @@ pub async fn ChannelsAPI::create_message(
   self : ChannelsAPI,
   channel_id : String,
   body : Json,
-  auth_mode? : AuthMode = UseClientToken,
+  auth_mode~ : AuthMode = UseClientToken,
 ) -> Result[Json, RestError] {
   self.rest.post(
     route_channel_messages(channel_id),
@@ -27,7 +27,7 @@ pub async fn ChannelsAPI::edit_message(
   channel_id : String,
   message_id : String,
   body : Json,
-  auth_mode? : AuthMode = UseClientToken,
+  auth_mode~ : AuthMode = UseClientToken,
 ) -> Result[Json, RestError] {
   self.rest.patch(
     route_channel_message(channel_id, message_id),
@@ -57,7 +57,7 @@ pub async fn ChannelsAPI::get_message(
 pub async fn ChannelsAPI::get_messages(
   self : ChannelsAPI,
   channel_id : String,
-  query? : Array[(String, String)] = [],
+  query~ : Array[(String, String)] = [],
 ) -> Result[Json, RestError] {
   self.rest.get(
     route_channel_messages(channel_id),

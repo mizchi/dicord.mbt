@@ -1,11 +1,13 @@
 ///|
+#warnings("-0027")
+#derive(Show, Eq)
 pub enum RequestMethod {
   MethodGet
   MethodPost
   MethodPut
   MethodPatch
   MethodDelete
-} derive(Show, Eq)
+}
 
 ///|
 pub fn request_method_get() -> RequestMethod {
@@ -13,11 +15,13 @@ pub fn request_method_get() -> RequestMethod {
 }
 
 ///|
+#warnings("-0027")
+#derive(Show, Eq)
 pub enum AuthMode {
   UseClientToken
   UseToken(String)
   SkipAuth
-} derive(Show, Eq)
+}
 
 ///|
 pub fn auth_mode_token(token : String) -> AuthMode {
@@ -25,11 +29,13 @@ pub fn auth_mode_token(token : String) -> AuthMode {
 }
 
 ///|
+#warnings("-0027")
+#derive(Show, Eq)
 pub enum RestError {
   Network(String)
-  ApiError(Int, String)
+  ApiError(Int32, String)
   DecodeError(String)
-} derive(Show, Eq)
+}
 
 ///|
 pub struct RequestOptions {
@@ -41,18 +47,18 @@ pub struct RequestOptions {
 
 ///|
 pub fn request_options(
-  auth_mode? : AuthMode = UseClientToken,
+  auth_mode~ : AuthMode = UseClientToken,
   body? : Json,
-  query? : Array[(String, String)] = [],
-  headers? : Map[String, String] = {},
+  query~ : Array[(String, String)] = [],
+  headers~ : Map[String, String] = {},
 ) -> RequestOptions {
-  { auth_mode, body, query, headers }
+  { auth_mode, body, query, headers, }
 }
 
 ///|
 pub(all) struct FetchResponse {
   ok : Bool
-  status : Int
+  status : Int32
   content_type : String?
   body : String
 }

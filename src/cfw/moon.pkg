@@ -1,13 +1,12 @@
 import {
-  "mizchi/discord" as @discord,
-  "mizchi/cloudflare" as @cloudflare,
-  "mizchi/js/core" as @core,
-  "mizchi/js/web/http" as @http,
-  "mizchi/js/web/url" as @url,
+  "mizchi/discord",
+  "mizchi/cloudflare",
+  "mizchi/js_core" @core,
+  "mizchi/js_web/http",
+  "mizchi/js_web/url",
   "moonbitlang/core/json",
 }
 
-options(
-  link: { "js": { "exports": [ "get_discord_handler" ] } },
-  "supported-targets": [ "js" ],
-)
+supported_targets = "js"
+
+pkgtype(kind: "foreign_library")

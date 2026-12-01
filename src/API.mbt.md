@@ -7,11 +7,11 @@
 ```mbt check
 ///|
 test {
-  let rest = new_rest_client(token="TOKEN")
+  let rest = @discord.new_rest_client(token="TOKEN")
   let prepared = rest.prepare_request(
-    request_method_get(),
-    route_channel_messages("123"),
-    request_options(query=[("limit", "10")]),
+    @discord.request_method_get(),
+    @discord.route_channel_messages("123"),
+    @discord.request_options(query=[("limit", "10")]),
   )
   inspect(
     prepared.url,
@@ -25,9 +25,9 @@ test {
 ```mbt check
 ///|
 test {
-  let api = new_api(new_rest_client())
-  inspect(route_user("@me"), content="/users/@me")
-  inspect(route_guild_role("1", "2"), content="/guilds/1/roles/2")
+  let api = @discord.new_api(@discord.new_rest_client())
+  inspect(@discord.route_user("@me"), content="/users/@me")
+  inspect(@discord.route_guild_role("1", "2"), content="/guilds/1/roles/2")
   inspect(api.voice.rest.options.timeout_ms, content="15000")
 }
 ```

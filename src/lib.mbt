@@ -2,8 +2,8 @@
 /// Create a REST client configured for Discord API.
 pub fn new_rest_client(
   token? : String,
-  api? : String = api_base,
-  timeout_ms? : Int = default_timeout_ms,
+  api~ : String = api_base,
+  timeout_ms~ : Int32 = default_timeout_ms,
 ) -> RestClient {
   let rest = RestClient::new(options=rest_options(api~, timeout_ms~))
   match token {
