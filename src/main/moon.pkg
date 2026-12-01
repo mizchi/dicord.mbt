@@ -1,8 +1,5 @@
 import {
   "mizchi/discord" @lib,
-  "moonbitlang/async",
 }
 
-options(
-  "is-main": true,
-)
+pkgtype(kind: "executable")

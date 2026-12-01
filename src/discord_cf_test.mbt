@@ -8,7 +8,7 @@ pub(all) struct MockFetchCall {
 
 ///|
 extern "js" fn install_mock_fetch(
-  status : Int,
+  status : Int32,
   content_type : String?,
   body : String,
 ) -> Unit =
@@ -78,7 +78,7 @@ extern "js" fn restore_fetch() -> Unit =
   #| }
 
 ///|
-extern "js" fn get_mock_fetch_calls() -> Array[MockFetchCall] =
+extern "js" fn get_mock_fetch_calls() -> FixedArray[MockFetchCall] =
   #| () => globalThis.__discord_cf_calls ?? []
 
 ///|
@@ -88,10 +88,10 @@ fn json_object(entries : Array[(String, Json)]) -> Json {
 
 ///|
 fn parse_headers(call : MockFetchCall) -> Map[String, String] {
-  let parsed = try? @json.parse(call.headers_json)
+  let parsed = @json.parse(call.headers_json) catch { _ => return {} }
   match parsed {
-    Ok(Object(obj)) => {
-      let headers = Map::new()
+    Object(obj) => {
+      let headers : Map[String, String] = Map([])
       for key, value in obj {
         if value is String(text) {
           headers.set(key, text)
@@ -112,9 +112,9 @@ fn get_header(call : MockFetchCall, key : String) -> String? {
 fn parse_body_content(call : MockFetchCall) -> String? {
   match call.body {
     Some(body) => {
-      let parsed = try? @json.parse(body)
+      let parsed = @json.parse(body) catch { _ => return None }
       match parsed {
-        Ok(Object(obj)) =>
+        Object(obj) =>
           match obj.get("content") {
             Some(String(value)) => Some(value)
             _ => None
@@ -128,30 +128,33 @@ fn parse_body_content(call : MockFetchCall) -> String? {
 
 ///|
 test "route helpers" {
-  inspect(route_channel_messages("123"), content="/channels/123/messages")
   inspect(
-    route_channel_message("123", "999"),
+    @discord.route_channel_messages("123"),
+    content="/channels/123/messages",
+  )
+  inspect(
+    @discord.route_channel_message("123", "999"),
     content="/channels/123/messages/999",
   )
   inspect(
-    route_interaction_callback("abc", "token"),
+    @discord.route_interaction_callback("abc", "token"),
     content="/interactions/abc/token/callback",
   )
   inspect(
-    route_webhook_message("1", "tok", "@original"),
+    @discord.route_webhook_message("1", "tok", "@original"),
     content="/webhooks/1/tok/messages/@original",
   )
-  inspect(route_guild_role("g1", "r1"), content="/guilds/g1/roles/r1")
+  inspect(@discord.route_guild_role("g1", "r1"), content="/guilds/g1/roles/r1")
 }
 
 ///|
 test "query encoder" {
   let empty_query : Array[(String, String)] = []
   inspect(
-    encode_query([("limit", "10"), ("after", "123")]),
+    @discord.encode_query([("limit", "10"), ("after", "123")]),
     content="limit=10&after=123",
   )
-  inspect(encode_query(empty_query), content="")
+  inspect(@discord.encode_query(empty_query), content="")
 }
 
 ///|
@@ -159,10 +162,10 @@ async test "rest and api flows" {
   {
     install_mock_fetch(200, Some("application/json"), "{\"ok\":true}")
     defer restore_fetch()
-    let rest = RestClient::new().with_token("test-token")
+    let rest = @discord.RestClient::new().with_token("test-token")
     let result = rest.get(
       "/test",
-      options=request_options(query=[("limit", "10"), ("after", "123")]),
+      options=@discord.request_options(query=[("limit", "10"), ("after", "123")]),
     )
     inspect(result is Ok(_), content="true")
     let calls = get_mock_fetch_calls()
@@ -172,11 +175,11 @@ async test "rest and api flows" {
       calls[0].url,
       content="https://discord.com/api/v10/test?limit=10&after=123",
     )
-    inspect(
+    debug_inspect(
       get_header(calls[0], "authorization"),
       content="Some(\"Bot test-token\")",
     )
-    inspect(
+    debug_inspect(
       get_header(calls[0], "user-agent"),
       content="Some(\"CloudflareDiscordJS/0.1.0\")",
     )
@@ -184,22 +187,22 @@ async test "rest and api flows" {
   {
     install_mock_fetch(200, Some("application/json"), "{}")
     defer restore_fetch()
-    let rest = RestClient::new().with_token("test-token")
+    let rest = @discord.RestClient::new().with_token("test-token")
     ignore(
       rest.post(
         "/messages",
-        options=request_options(
+        options=@discord.request_options(
           body=json_object([("content", Json::string("hello"))]),
         ),
       ),
     )
     let call = get_mock_fetch_calls()[0]
     inspect(call.meth, content="POST")
-    inspect(
+    debug_inspect(
       get_header(call, "content-type"),
       content="Some(\"application/json\")",
     )
-    inspect(parse_body_content(call), content="Some(\"hello\")")
+    debug_inspect(parse_body_content(call), content="Some(\"hello\")")
   }
   {
     install_mock_fetch(
@@ -208,7 +211,7 @@ async test "rest and api flows" {
       "{\"message\":\"Not Found\"}",
     )
     defer restore_fetch()
-    let rest = RestClient::new().with_token("test-token")
+    let rest = @discord.RestClient::new().with_token("test-token")
     let result = rest.get("/missing")
     let ok = match result {
       Err(ApiError(404, "Not Found")) => true
@@ -219,7 +222,7 @@ async test "rest and api flows" {
   {
     install_rejected_mock_fetch("Network error")
     defer restore_fetch()
-    let rest = RestClient::new().with_token("test-token")
+    let rest = @discord.RestClient::new().with_token("test-token")
     let result = rest.get("/test")
     let ok = match result {
       Err(Network(message)) => message.contains("Network error")
@@ -229,8 +232,8 @@ async test "rest and api flows" {
   }
   install_mock_fetch(200, Some("application/json"), "{}")
   defer restore_fetch()
-  let rest = RestClient::new().with_token("test-token")
-  let api = API::new(rest)
+  let rest = @discord.RestClient::new().with_token("test-token")
+  let api = @discord.API::new(rest)
   ignore(
     api.channels.create_message(
       "123",
@@ -268,5 +271,5 @@ async test "rest and api flows" {
     calls[3].url,
     content="https://discord.com/api/v10/webhooks/webhook-id/webhook-token?wait=true&thread_id=thread-1",
   )
-  inspect(get_header(calls[3], "authorization"), content="None")
+  debug_inspect(get_header(calls[3], "authorization"), content="None")
 }

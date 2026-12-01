@@ -1,5 +1,5 @@
 ///|
-extern "js" fn json_response(body : String, status : Int) -> @http.Response =
+extern "js" fn json_response(body : String, status : Int32) -> @http.Response =
   #| (body, status) =>
   #|   new Response(body, {
   #|     status,
@@ -31,7 +31,7 @@ pub fn build_message_body(content : String) -> Json {
 }
 
 ///|
-fn response_error(message : String, status : Int) -> @http.Response {
+fn response_error(message : String, status : Int32) -> @http.Response {
   json_response(
     Json::object({ "ok": Json::boolean(false), "error": Json::string(message) }).stringify(),
     status,
@@ -39,7 +39,7 @@ fn response_error(message : String, status : Int) -> @http.Response {
 }
 
 ///|
-fn response_json(body : Json, status : Int) -> @http.Response {
+fn response_json(body : Json, status : Int32) -> @http.Response {
   json_response(body.stringify(), status)
 }
 
@@ -55,10 +55,8 @@ fn get_env_string(env : @cloudflare.CloudflareEnv, key : String) -> String? {
 
 ///|
 fn parse_json_or_string(text : String) -> Json {
-  let parsed = try? @json.parse(text)
-  match parsed {
-    Ok(json) => json
-    Err(_) => Json::string(text)
+  @json.parse(text) catch {
+    _ => Json::string(text)
   }
 }
 
@@ -67,9 +65,9 @@ fn parse_error_message(text : String) -> String {
   if text == "" {
     return "Unknown error"
   }
-  let parsed = try? @json.parse(text)
+  let parsed = @json.parse(text) catch { _ => return text }
   match parsed {
-    Ok(Object(obj)) =>
+    Object(obj) =>
       match obj.get("message") {
         Some(String(message)) => message
         _ => text
@@ -111,13 +109,14 @@ async fn send_discord_message(
 }
 
 ///|
+#export_name("get_discord_handler")
 pub fn get_discord_handler() -> @cloudflare.CloudflareFetchHandler {
   let async_handler = async fn(
     req : @cloudflare.CloudflareRequest,
     env : @cloudflare.CloudflareEnv,
     _ctx : @cloudflare.CloudflareContext,
   ) -> @http.Response {
-    let url = @url.URL::new(req.url) catch {
+    let url = @url.URL(req.url) catch {
       _ => return response_error("invalid request url", 400)
     }
     let path = url.pathname

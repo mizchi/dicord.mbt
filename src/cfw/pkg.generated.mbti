@@ -3,14 +3,15 @@ package "mizchi/discord/cfw"
 
 import {
   "mizchi/cloudflare",
-  "mizchi/js/core",
-  "mizchi/js/web/http",
+  "mizchi/js_core",
+  "mizchi/js_web/http",
+  "moonbitlang/core/json",
 }
 
 // Values
-pub fn build_message_body(String) -> Json
+pub fn build_message_body(String) -> @json.Json
 
-pub fn get_discord_handler() -> (@cloudflare.CloudflareRequest, @cloudflare.CloudflareEnv, @cloudflare.CloudflareContext) -> @core.Promise[@http.Response]
+pub fn get_discord_handler() -> (@cloudflare.CloudflareRequest, @cloudflare.CloudflareEnv, @cloudflare.CloudflareContext) -> @js_core.Promise[@http.Response]
 
 pub fn resolve_channel_id(String?, String?) -> String?
 
@@ -23,4 +24,3 @@ pub fn resolve_content(String?) -> String
 // Type aliases
 
 // Traits
-

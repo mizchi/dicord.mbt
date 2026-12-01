@@ -63,7 +63,7 @@ pub async fn GuildsAPI::get_member(
 pub async fn GuildsAPI::get_members(
   self : GuildsAPI,
   guild_id : String,
-  query? : Array[(String, String)] = [],
+  query~ : Array[(String, String)] = [],
 ) -> Result[Json, RestError] {
   self.rest.get(route_guild_members(guild_id), options=request_options(query~))
 }

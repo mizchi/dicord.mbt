@@ -22,3 +22,31 @@ jobs:
         run: moon check --deny-warn --target js
       - name: Moon test
         run: moon test --target js
+      - name: Exercise the built Cloudflare handler
+        run: |
+          moon build --release --target js
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { get_discord_handler } from './_build/js/release/build/cfw/cfw.js';
+
+          const handle = get_discord_handler();
+          const health = await handle(new Request('https://worker.example/health'), {}, {});
+          assert.equal(health.status, 200);
+          assert.deepEqual(await health.json(), {ok: true, service: 'discord'});
+
+          globalThis.fetch = async (url, options) => {
+            assert.equal(String(url), 'https://discord.com/api/v10/channels/123/messages');
+            assert.equal(options.method, 'POST');
+            assert.equal(new Headers(options.headers).get('authorization'), 'Bot test-token');
+            assert.deepEqual(JSON.parse(options.body), {content: 'ping'});
+            return Response.json({id: 'fixture-message'});
+          };
+
+          const sent = await handle(
+            new Request('https://worker.example/discord/send?channel_id=123&content=ping'),
+            {DISCORD_TOKEN: 'test-token'},
+            {},
+          );
+          assert.equal(sent.status, 200);
+          assert.deepEqual(await sent.json(), {ok: true, message: {id: 'fixture-message'}});
+          JS

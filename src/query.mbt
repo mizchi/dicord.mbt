@@ -7,7 +7,7 @@ pub fn encode_query(params : Array[(String, String)]) -> String {
   if params.is_empty() {
     return ""
   }
-  let builder = StringBuilder::new()
+  let builder = StringBuilder::StringBuilder()
   for index, entry in params {
     let (key, value) = entry
     if index > 0 {

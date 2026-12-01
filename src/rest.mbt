@@ -4,7 +4,7 @@ extern "js" fn ffi_fetch_text(
   url : String,
   headers_json : String,
   body : String?,
-  timeout_ms : Int,
+  timeout_ms : Int32,
 ) -> @js_async.Promise[FetchResponse] =
   #| async (meth, url, headersJson, body, timeoutMs) => {
   #|   const headers = JSON.parse(headersJson);
@@ -33,7 +33,7 @@ extern "js" fn ffi_fetch_text(
 pub struct RestOptions {
   api : String
   headers : Map[String, String]
-  timeout_ms : Int
+  timeout_ms : Int32
 }
 
 ///|
@@ -52,11 +52,11 @@ pub fn default_rest_options() -> RestOptions {
 
 ///|
 pub fn rest_options(
-  api? : String = api_base,
-  headers? : Map[String, String] = default_rest_headers(),
-  timeout_ms? : Int = default_timeout_ms,
+  api~ : String = api_base,
+  headers~ : Map[String, String] = default_rest_headers(),
+  timeout_ms~ : Int32 = default_timeout_ms,
 ) -> RestOptions {
-  { api, headers, timeout_ms }
+  { api, headers, timeout_ms, }
 }
 
 ///|
@@ -67,21 +67,21 @@ pub struct RestClient {
 
 ///|
 pub fn RestClient::new(
-  options? : RestOptions = default_rest_options(),
+  options~ : RestOptions = default_rest_options(),
 ) -> RestClient {
-  { options, token: None }
+  { options, token: None, }
 }
 
 ///|
 pub fn RestClient::with_token(self : RestClient, token : String) -> RestClient {
-  { options: self.options, token: Some(token) }
+  { options: self.options, token: Some(token), }
 }
 
 ///|
 pub async fn RestClient::get(
   self : RestClient,
   route : String,
-  options? : RequestOptions = request_options(),
+  options~ : RequestOptions = request_options(),
 ) -> Result[Json, RestError] {
   self.request(MethodGet, route, options)
 }
@@ -90,7 +90,7 @@ pub async fn RestClient::get(
 pub async fn RestClient::post(
   self : RestClient,
   route : String,
-  options? : RequestOptions = request_options(),
+  options~ : RequestOptions = request_options(),
 ) -> Result[Json, RestError] {
   self.request(MethodPost, route, options)
 }
@@ -99,7 +99,7 @@ pub async fn RestClient::post(
 pub async fn RestClient::put(
   self : RestClient,
   route : String,
-  options? : RequestOptions = request_options(),
+  options~ : RequestOptions = request_options(),
 ) -> Result[Json, RestError] {
   self.request(MethodPut, route, options)
 }
@@ -108,7 +108,7 @@ pub async fn RestClient::put(
 pub async fn RestClient::patch(
   self : RestClient,
   route : String,
-  options? : RequestOptions = request_options(),
+  options~ : RequestOptions = request_options(),
 ) -> Result[Json, RestError] {
   self.request(MethodPatch, route, options)
 }
@@ -117,7 +117,7 @@ pub async fn RestClient::patch(
 pub async fn RestClient::delete(
   self : RestClient,
   route : String,
-  options? : RequestOptions = request_options(),
+  options~ : RequestOptions = request_options(),
 ) -> Result[Json, RestError] {
   self.request(MethodDelete, route, options)
 }
@@ -156,7 +156,7 @@ pub fn RestClient::prepare_request(
     }
     None => None
   }
-  { meth, url, headers, body }
+  { meth, url, headers, body, }
 }
 
 ///|
@@ -168,17 +168,16 @@ pub async fn RestClient::request(
 ) -> Result[Json, RestError] {
   let prepared = self.prepare_request(meth, route, options)
   let headers_json = headers_to_json_string(prepared.headers)
-  let fetch_result = try? ffi_fetch_text(
+  let response = ffi_fetch_text(
     request_method_to_string(prepared.meth),
     prepared.url,
     headers_json,
     prepared.body,
     self.options.timeout_ms,
-  ).wait()
-  match fetch_result {
-    Err(err) => Err(Network(err.to_string()))
-    Ok(response) => decode_fetch_response(response)
+  ).wait() catch {
+    err => return Err(Network(Show::to_string(err)))
   }
+  decode_fetch_response(response)
 }
 
 ///|
@@ -203,9 +202,9 @@ fn parse_error_message(body : String) -> String {
   if body == "" {
     return "Unknown error"
   }
-  let parsed = try? @json.parse(body)
+  let parsed = @json.parse(body) catch { _ => return body }
   match parsed {
-    Ok(Object(obj)) =>
+    Object(obj) =>
       match obj.get("message") {
         Some(String(message)) => message
         _ => body
@@ -223,14 +222,13 @@ fn decode_success_response(response : FetchResponse) -> Result[Json, RestError] 
     Some(content_type) => content_type.contains("application/json")
     None => false
   }
-  if not(is_json) {
+  if !is_json {
     return Ok(Json::string(response.body))
   }
-  let parsed = try? @json.parse(response.body)
-  match parsed {
-    Ok(json) => Ok(json)
-    Err(err) => Err(DecodeError(err.to_string()))
+  let parsed = @json.parse(response.body) catch {
+    err => return Err(DecodeError(Show::to_string(err)))
   }
+  Ok(parsed)
 }
 
 ///|
