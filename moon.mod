@@ -1,6 +1,6 @@
 name = "mizchi/discord"
 
-version = "0.1.2"
+version = "0.1.3"
 
 import {
   "moonbitlang/async@0.22.11",
@@ -12,7 +12,7 @@ import {
 
 readme = "README.mbt.md"
 
-repository = "https://github.com/mizchi/discord.mbt"
+repository = "https://github.com/mizchi/dicord.mbt"
 
 license = "Apache-2.0"
 
